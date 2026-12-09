@@ -6,3 +6,7 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+/dl/*
+  Cache-Control: no-cache
+  Content-Disposition: attachment

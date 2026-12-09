@@ -45,6 +45,8 @@ Sent through Resend from the address set per client (e.g. `"Blossom - פניות
 ## WordPress connector
 
 `connector/wordpress/koranga-leads/` (build the zip with `npm run plugin:zip` → `dist/koranga-leads.zip`).
+Every deploy also publishes the current zip at `<panel>/dl/koranga-leads.zip`, so it can be installed from a link
+(wp-admin → Plugins → Add New → Upload Plugin, or `/wp-admin/plugin-install.php?tab=upload`). The zip holds no keys.
 
 * Read-only towards the site: listens to `elementor_pro/forms/new_record` after Elementor finished; it does not change forms,
   e-mails, CRM actions, theme or settings. Its script only adds a first-party cookie and a click listener.
@@ -70,7 +72,7 @@ cd panel && npx wrangler pages dev --d1 DB=<database_id> --persist-to ../.wrangl
 npm run db:migrate                   # schema on the remote D1 (idempotent)
 HUB_SECRET=... node scripts/bootstrap-agency.mjs [--local | --sql-out file.sql]   # agency user + password
 BASE=http://127.0.0.1:8788 AGENCY_PW=... node scripts/smoke.mjs                  # end-to-end check
-npm run deploy                       # Cloudflare Pages (production branch main)
+npm run deploy                       # builds the plugin zip, then Cloudflare Pages (production branch main)
 npm run plugin:lint && npm run plugin:zip
 ```
 
