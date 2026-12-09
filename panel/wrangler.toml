@@ -1,0 +1,15 @@
+# Cloudflare Pages project for the lead hub panel and connector API.
+# Deploy: npm run deploy (wrangler pages deploy public). Secrets are set in Cloudflare, never here.
+name = "koranga-leads"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[vars]
+MAIL_PROVIDER = "resend"
+MAIL_DAILY_CAP_TOTAL = "60"
+
+# One shared database (the account is at its D1 limit); every hub table is prefixed hub_ and keyed by client_id.
+[[d1_databases]]
+binding = "DB"
+database_name = "lp-preview-j5v1-db"
+database_id = "729f5f2d-88f4-4c12-b4d9-11b03565b7cc"

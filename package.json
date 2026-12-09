@@ -1,0 +1,18 @@
+{
+  "name": "leads-hub",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "tsc -p panel --noEmit",
+    "dev": "cd panel && wrangler pages dev --d1 DB=729f5f2d-88f4-4c12-b4d9-11b03565b7cc --persist-to ../.wrangler/state",
+    "deploy": "cd panel && wrangler pages deploy --branch main",
+    "db:migrate": "cd panel && wrangler d1 execute lp-preview-j5v1-db --remote --file ../db/migrations/0001_hub.sql",
+    "plugin:zip": "sh scripts/build-plugin.sh",
+    "plugin:lint": "find connector/wordpress/koranga-leads -name '*.php' -print0 | xargs -0 -n1 php -l"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "wrangler": "^4.172.0"
+  }
+}
