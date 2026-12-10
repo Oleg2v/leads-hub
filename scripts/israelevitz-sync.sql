@@ -18,7 +18,8 @@
 -- Safe to run again: the hub keeps one row per (client_id, ext_id) and INSERT OR IGNORE skips
 -- what is already there. Copied rows get hub_status 'synced' on the landing side.
 -- Labels: page_key follows the hub's campaign pages for the client
---   (https://israelevitz-design.pages.dev/ | עיצוב פנים, https://israelevitz-architect.pages.dev/ | אדריכלות).
+--   (https://israelevitz-design.pages.dev/ | עיצוב פנים, https://israelevitz-architect.pages.dev/ | אדריכל מורשה היתר);
+--   like the landings themselves, the address is built from the row's `landing` field.
 
 INSERT OR IGNORE INTO hub_leads (
   id, client_id, ext_id, created_at, submitted_at, source, kind, form_id, form_name,

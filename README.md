@@ -64,7 +64,9 @@ Every deploy also publishes the current zip at `<panel>/dl/koranga-leads.zip`, s
 The two Israelevitz landings (repo Oleg2v/israelevitz-landings, Astro + Pages Functions, same D1 database)
 post every lead and WhatsApp click to `/api/v1/lead` and `/api/v1/click` themselves (`functions/_lib/hub.ts`
 there), client `israelevitz`. Their campaign pages are bound to the landing domains
-(`https://israelevitz-design.pages.dev/ | עיצוב פנים`, `https://israelevitz-architect.pages.dev/ | אדריכלות`).
+(`https://israelevitz-design.pages.dev/ | עיצוב פנים`, `https://israelevitz-architect.pages.dev/ | אדריכל מורשה היתר`).
+The landings always send these permanent addresses for the row's `landing` field (`design` / `architect`), so the label
+follows that field, not the host the visitor used.
 The client has no alert recipients: the landing e-mails Limor itself and reports it in `site_notified`.
 
 * `scripts/israelevitz-sync.sql` copies rows the landings could not deliver (`hub_status` `failed:%`) or that predate
