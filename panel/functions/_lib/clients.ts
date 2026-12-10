@@ -1,7 +1,9 @@
 // Clients, users and the form-field helpers shared by intake, panel and e-mail.
 import { type D1Database, type Env, clean, cleanEmail, cleanText, decodedPath, normalizeIlPhone } from "./common";
 
-export type PageDef = { key: string; path: string; label: string };
+// host: optional site host ("lp.example.com"). Set when a client has several sites or landings that
+// share paths (each landing at "/"); such a page matches only on that host or its subdomains.
+export type PageDef = { key: string; path: string; label: string; host?: string };
 
 export type Client = {
   id: string;
@@ -43,7 +45,14 @@ export function pagesOf(c: Pick<Client, "pages"> | null | undefined): PageDef[] 
   try {
     const v = JSON.parse(c.pages);
     return Array.isArray(v)
-      ? v.filter((p) => p && typeof p.key === "string" && typeof p.path === "string" && typeof p.label === "string")
+      ? v.filter(
+          (p) =>
+            p &&
+            typeof p.key === "string" &&
+            typeof p.path === "string" &&
+            typeof p.label === "string" &&
+            (p.host === undefined || typeof p.host === "string"),
+        )
       : [];
   } catch {
     return [];
@@ -59,21 +68,56 @@ const normPath = (p: string) => {
   return s.replace(/\/+$/, "").toLowerCase() || "/";
 };
 
-/** Key of the campaign page a path belongs to (exact page or below it), or null. */
-export function matchPage(pages: PageDef[], path: string | null): string | null {
+/** "lp.example.com" or a subdomain of it (deployment previews such as "abc123.lp.example.com"). */
+const hostMatches = (want: string, host: string | null) => !!host && (host === want || host.endsWith(`.${want}`));
+
+/**
+ * Key of the campaign page a path belongs to (exact page or below it), or null.
+ * Pages with a host match only on that host (a host-bound "/" covers the whole host); the longest
+ * path wins, a host-bound page before a path-only one of the same length.
+ */
+export function matchPage(pages: PageDef[], path: string | null, host: string | null = null): string | null {
   if (!path) return null;
   const p = normPath(path);
+  const h = host ? host.toLowerCase() : null;
   let best: PageDef | null = null;
+  let bestScore = -1;
   for (const d of pages) {
+    if (d.host && !hostMatches(d.host, h)) continue;
     const dp = normPath(d.path);
-    if (dp === "/" ? p === "/" : p === dp || p.startsWith(`${dp}/`)) {
-      if (!best || normPath(best.path).length < dp.length) best = d;
+    // "/" alone is the home page; "/" with a host is that whole site (a landing on its own domain)
+    if (dp === "/" ? !!d.host || p === "/" : p === dp || p.startsWith(`${dp}/`)) {
+      const score = dp.length * 2 + (d.host ? 1 : 0);
+      if (score > bestScore) {
+        best = d;
+        bestScore = score;
+      }
     }
   }
   return best?.key ?? null;
 }
 
-/** Parse the admin textarea "path | label" (one per line) into page definitions with stable keys. */
+/** Host of a full URL, lower case, or null. */
+export function hostOf(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
+
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9֐-׿]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/**
+ * Parse the admin textarea (one page per line) into page definitions with stable keys:
+ *   "/lp/ | label"                        — that path on any of the client's sites
+ *   "https://lp.example.com/ | label"     — that path on that host only (landings that share "/")
+ */
 export function parsePagesText(text: string): PageDef[] {
   const out: PageDef[] = [];
   const used = new Set<string>();
@@ -83,21 +127,24 @@ export function parsePagesText(text: string): PageDef[] {
     const label = clean(rest.join("|"), 80);
     if (!path || !label) continue;
     let p = path;
+    let host: string | null = null;
     try {
       const u = new URL(path);
-      p = u.pathname;
+      if (u.protocol === "https:" || u.protocol === "http:") {
+        p = u.pathname;
+        host = u.hostname.toLowerCase() || null;
+      }
     } catch {}
     const dp = decodedPath(p.startsWith("/") ? p : `/${p}`) || "/";
-    let key =
-      dp
-        .toLowerCase()
-        .replace(/[^a-z0-9֐-׿]+/g, "-")
-        .replace(/^-+|-+$/g, "") || "home";
+    // path-only keys stay as before (stored on existing leads); a host-bound key starts with the host
+    let key = (host ? slug(`${host.replace(/\.pages\.dev$/, "")} ${dp}`) : slug(dp)) || "home";
     key = key.slice(0, 40);
     let k = key;
     for (let i = 2; used.has(k); i++) k = `${key}-${i}`;
     used.add(k);
-    out.push({ key: k, path: dp.endsWith("/") || dp.includes(".") ? dp : `${dp}/`, label });
+    const def: PageDef = { key: k, path: dp.endsWith("/") || dp.includes(".") ? dp : `${dp}/`, label };
+    if (host) def.host = host;
+    out.push(def);
   }
   return out.slice(0, 30);
 }
@@ -118,7 +165,8 @@ export function isNonLeadForm(c: Client, formId: string | null, formName: string
   return list.some((x) => x === (formId || "").toLowerCase() || x === (formName || "").toLowerCase());
 }
 
-export const pagesText = (pages: PageDef[]) => pages.map((p) => `${p.path} | ${p.label}`).join("\n");
+export const pagesText = (pages: PageDef[]) =>
+  pages.map((p) => `${p.host ? `https://${p.host}${p.path}` : p.path} | ${p.label}`).join("\n");
 
 export function pageLabel(pages: PageDef[], key: string | null, path: string | null) {
   if (key) {

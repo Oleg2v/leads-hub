@@ -208,7 +208,9 @@ const MAIL_STATUS: [RegExp, string][] = [
   [/^skipped:no_recipients/, "אין נמענים להתראה"],
   [/^failed/, "שליחת המייל נכשלה"],
 ];
-function mailText(s: string | null, agency: boolean) {
+function mailText(s: string | null, agency: boolean, siteNotified: string | null = null) {
+  // a site that sends its own lead e-mail and has no hub alert (e.g. a landing that mails the client itself)
+  if (siteNotified && (!s || s.startsWith("skipped:no_recipients"))) return `המייל נשלח מהאתר: ${siteNotified}`;
   if (!s) return "";
   const label = MAIL_STATUS.find(([re]) => re.test(s))?.[1] || s;
   if (s.startsWith("sent:")) return `${label}: ${s.slice(5).replace(/,/g, ", ")}`;
@@ -238,7 +240,7 @@ function detailsHtml(d: Dashboard, r: LeadRow) {
     ["כתובת העמוד", r.page_url ? readableUrl(r.page_url) : null],
     ["gclid", r.gclid],
   ];
-  const mail = mailText(r.mail_status, d.user.agency);
+  const mail = mailText(r.mail_status, d.user.agency, r.site_notified);
   return `<div class="xbox">
 <p class="xh">פרטי הטופס</p>
 ${fields.length ? `<dl class="kv">${fields.map((f) => kv(f.label.replace(/[:：]\s*$/, ""), f.value)).join("")}</dl>` : `<p class="muted" style="margin:0">אין שדות</p>`}
@@ -465,7 +467,7 @@ ${isNew ? `<input type="hidden" name="is_new" value="1"><div class="field"><labe
 <div class="field"><label for="from-${fid}">שולח המייל</label><input id="from-${fid}" name="mail_from" maxlength="200" placeholder="&quot;שם - פניות&quot; &lt;leads@domain&gt;" value="${v(c.mail_from)}"><span class="hint">דומיין שמאומת ב-Resend. ריק = ברירת המחדל של המערכת.</span></div>
 <div class="field"><label for="cap-${fid}">מכסת מיילים ליום</label><input id="cap-${fid}" name="mail_daily_cap" type="number" min="0" max="1000" inputmode="numeric" value="${v(c.mail_daily_cap ?? 20)}"><span class="hint">כל נמען נספר. מעבר למכסה — הפנייה נשמרת בלוח בלבד.</span></div>
 <div class="field"><label for="key-${fid}">מפתח Resend של הלקוח (שם הסוד)</label><input id="key-${fid}" name="mail_key_env" dir="ltr" maxlength="60" pattern="RESEND_API_KEY(_[A-Z0-9_]+)?" placeholder="RESEND_API_KEY" value="${v(c.mail_key_env)}"><span class="hint">ריק = המפתח הכללי. מפתח נפרד מוגדר כסוד בפרויקט.</span></div>
-<div class="field full"><label for="pages-${fid}">עמודי קמפיין (שורה לכל עמוד: נתיב | שם)</label><textarea id="pages-${fid}" name="pages" dir="auto" placeholder="/lp/ | דף נחיתה">${v(pages)}</textarea></div>
+<div class="field full"><label for="pages-${fid}">עמודי קמפיין (שורה לכל עמוד: נתיב | שם)</label><textarea id="pages-${fid}" name="pages" dir="auto" placeholder="/lp/ | דף נחיתה">${v(pages)}</textarea><span class="hint">כתובת מלאה (https://lp.example.com/ | שם) = רק בדומיין הזה; עם "/" — כל הדומיין. מתאים לדפי נחיתה בדומיינים נפרדים.</span></div>
 <div class="field full"><label for="forms-${fid}">טפסים שאינם פניות (שם או מזהה טופס, שורה לכל טופס)</label><textarea id="forms-${fid}" name="non_lead_forms" dir="auto" placeholder="טופס דרושים">${v(forms)}</textarea><span class="hint">נשמרים בלוח כ"טפסים אחרים", בלי מייל ובלי להיספר כפניות.</span></div>
 <label class="check"><input type="checkbox" name="dedupe_site_mail" value="1"${c.dedupe_site_mail === 0 ? "" : " checked"}>לא לשלוח למי שכבר מקבל מייל מהטופס באתר</label>
 <label class="check"><input type="checkbox" name="active" value="1"${c.active === 0 ? "" : " checked"}>לקוח פעיל</label>

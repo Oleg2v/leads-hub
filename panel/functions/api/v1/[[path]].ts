@@ -2,7 +2,7 @@
 //   POST /api/v1/lead   — a form submission (idempotent by event_id)
 //   POST /api/v1/click  — a WhatsApp click (idempotent by event_id)
 //   GET  /api/v1/ping   — key check; answers the client's name
-import { type Client, CLIENT_COLS, cleanFields, contactOf, isNonLeadForm, matchPage, pagesOf } from "../../_lib/clients";
+import { type Client, CLIENT_COLS, cleanFields, contactOf, hostOf, isNonLeadForm, matchPage, pagesOf } from "../../_lib/clients";
 import {
   type Ctx,
   type Env,
@@ -43,7 +43,7 @@ function pageInfo(client: Client, v: unknown): PageInfo {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const url = cleanUrl(o.url, 1000);
   const path = decodedPath(url) || clean(o.path, 300);
-  return { url, path, title: clean(o.title, 300), key: matchPage(pagesOf(client), path) };
+  return { url, path, title: clean(o.title, 300), key: matchPage(pagesOf(client), path, hostOf(url)) };
 }
 
 const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});

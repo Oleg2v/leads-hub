@@ -16,6 +16,8 @@ panel  https://<project>.pages.dev/   agency + client owners log in with a passw
   campaign-page label), UTM tags, gclid, first landing page, external referrer, device and time.
 * **WhatsApp clicks** – clicks on `wa.me` / `api.whatsapp.com` / `web.whatsapp.com` / `whatsapp://` links, with the same attribution.
 * **Campaign pages** – per client list of paths (e.g. `/lp_v2/`); leads and clicks are labelled with the page, the rest is "שאר האתר".
+  A line with a full URL (`https://lp.example.com/ | label`) matches on that host only (and its preview subdomains);
+  with the path `/` it covers that whole host. That is how landings on separate domains, all at `/`, get their own labels.
 * **Non-lead forms** – forms named in the client's settings (e.g. a job application form) are kept in the panel as "other":
   no e-mail alert, not counted in lead stats.
 * **Test traffic** – open a page with `?klc_test=1`: leads and clicks from that browser for 24 hours are marked as tests,
