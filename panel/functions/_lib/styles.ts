@@ -127,6 +127,7 @@ table.data .num{text-align:end;font-variant-numeric:tabular-nums;width:1%;white-
 .mini td.num{font-weight:600;font-size:15px}
 .mini td:first-child{word-break:break-word}
 table.data bdi{overflow-wrap:anywhere}
+table.data td.c-page>bdi{overflow-wrap:break-word} /* campaign labels: wrap between words only */
 .nw{white-space:nowrap}
 .c-name b{font-weight:600}
 .c-date{white-space:nowrap;font-variant-numeric:tabular-nums}

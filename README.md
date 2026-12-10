@@ -59,6 +59,19 @@ Every deploy also publishes the current zip at `<panel>/dl/koranga-leads.zip`, s
 * On activation it clears the page cache (WP Fastest Cache, WP Rocket, LiteSpeed, W3TC, WP Super Cache, Autoptimize)
   so cached pages load the script.
 
+## Other connectors: Israelevitz landings
+
+The two Israelevitz landings (repo Oleg2v/israelevitz-landings, Astro + Pages Functions, same D1 database)
+post every lead and WhatsApp click to `/api/v1/lead` and `/api/v1/click` themselves (`functions/_lib/hub.ts`
+there), client `israelevitz`. Their campaign pages are bound to the landing domains
+(`https://israelevitz-design.pages.dev/ | עיצוב פנים`, `https://israelevitz-architect.pages.dev/ | אדריכלות`).
+The client has no alert recipients: the landing e-mails Limor itself and reports it in `site_notified`.
+
+* `scripts/israelevitz-sync.sql` copies rows the landings could not deliver (`hub_status` `failed:%`) or that predate
+  the copy; tests are never copied; safe to re-run.
+* `scripts/israelevitz-status-sync.sql` carries status/note edits from the landings' old `/leads/` panels over to the hub;
+  run it once when those panels are switched off.
+
 ## Adding a client
 
 1. `/admin` → new client: id, name, site, alert recipients, sender, campaign pages, non-lead forms.
